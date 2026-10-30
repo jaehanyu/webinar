@@ -1,7 +1,8 @@
 """장면 추출 모듈 (실험 단계, 0원): N초 간격 프레임 샘플링 → dHash 비교로 화면 전환 시점만 보존.
 사용: python scenes.py <job_dir>
 출력: img/HH-MM-SS.jpg, scenes.json [{"t":초,"file":..., "ocr":...}]
-알려진 한계: 발표자 카메라·커서·애니메이션으로 과검출, 짧은 화면 누락 가능 → 임계값·간격은 config.env 에서 조정.
+알려진 한계: 같은 틀의 슬라이드는 해시가 비슷해 임계값이 높으면 놓침(12 에서 11.7% 누락 실측), 낮으면 카메라 과검출
+→ 임계값 4 + '다음 샘플도 같은 화면일 때만 채택'으로 맞춤 (2026-10-30, 80분 1건: 누락 0, 71장). 값은 config.env 에서 조정.
 """
 import os
 import sys
@@ -21,7 +22,7 @@ VIDEO = os.path.join(RAW, f"{SRC}.mp4")
 IMG = os.path.join(JOB, "img")
 TMP = os.path.join(JOB, "frames_tmp")
 STEP = int(C.env("SCENE_SAMPLE_SEC", "5"))
-THRESH = int(C.env("SCENE_HASH_THRESHOLD", "12"))
+THRESH = int(C.env("SCENE_HASH_THRESHOLD", "4"))
 OCR = C.env("OCR_ENABLED", "0") == "1"
 
 
@@ -74,10 +75,12 @@ def main():
     i = 0
     while i < len(hashes):
         if last_kept is None or hamming(hashes[i], last_kept) > THRESH:
-            # 전환 직후 프레임은 애니메이션 중일 수 있어, 다음 프레임이 안정적(유사)이면 그 프레임을 채택
-            pick = i
-            if i + 1 < len(hashes) and hamming(hashes[i], hashes[i + 1]) <= 4:
-                pick = i + 1
+            # 다음 샘플과도 같은 화면일 때만 채택(그 다음 프레임을 저장 — 전환 애니메이션 회피).
+            # 계속 움직이는 발표자 카메라는 여기서 걸러진다. 대신 STEP×2 초 미만 머문 화면은 놓칠 수 있음
+            if not (i + 1 < len(hashes) and hamming(hashes[i], hashes[i + 1]) <= 4):
+                i += 1
+                continue
+            pick = i + 1
             t = pick * STEP
             name = f"{hms_file(t)}.jpg"
             shutil.copy(frames[pick], os.path.join(IMG, name))
