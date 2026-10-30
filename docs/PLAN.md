@@ -23,7 +23,7 @@
 - [x] `setup.ps1` 인코딩 수정 — BOM 없는 UTF-8 이라 Windows PowerShell 5.1 이 한글을 깨뜨려 **실행 자체가 실패**하던 상태 → UTF-8(BOM) 으로 저장, 구문 검사 통과
 - [x] `config.env.example` 에 이 PC 의 vault 경로 예시 추가
 - [x] `CLAUDE.md` 폴더 구조를 실제 폴더에 맞게 갱신, 이 계획 문서 연결
-- [ ] git 저장소 만들기 → 첫 커밋은 `main`, 이후 작업은 브랜치+PR (원격 저장소를 쓸지 결정 필요)
+- [x] git 저장소 만들기 → GitHub 비공개 `jaehanyu/webinar` (2026-10-30). `main` 은 README·.gitignore 만, 코드는 PR #1(`setup/initial-import`)로. 이후 작업도 브랜치+PR
 
 ## 1단계 — 설치 (회사 PC)
 - [x] `.\setup.ps1` 실행 → venv, faster-whisper 1.2.1·pillow 13.0.0, whisper small 모델 다운로드, 작업 스케줄러 "WebinarSystem" 등록·실행 중 (2026-10-29)
@@ -120,6 +120,5 @@
 - 모의 테스트 재구성: 리눅스에서 썼다는 가짜 yt-dlp/ffprobe 가 폴더에 없음 → 코드 수정 후 회귀 확인용으로 `tests/` 에 다시 두는 것 검토
 
 ## 미결 (사용자 결정)
-- 원격 git 저장소(GitHub 비공개) 사용 여부 — PR 규칙을 지키려면 필요
 - 두 PC 동시 운용 방식 — 현재 권장은 "봇 토큰 분리 + PC 별 DB" (공용 DB 는 범위 밖)
 - 요약 깊이
