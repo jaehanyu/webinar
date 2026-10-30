@@ -1,0 +1,4 @@
+# Keep external packages to these two (CLAUDE.md rule 4). Add a reason comment for any new one.
+# Comments stay ASCII: pip on Korean Windows reads this file as cp949.
+faster-whisper   # local STT when YouTube subs are poor (transcribe.py)
+pillow           # dHash for scene detection (scenes.py)
