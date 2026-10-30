@@ -46,7 +46,7 @@ Webinar/              (코드는 평평한 구조 유지 — 모듈끼리 파일
 | 0 | 일정 관리 | bot.py, scheduler.py | 텔레그램 `/add 11-02 14:00 제목 [URL]` → DB 행 | 링크 없으면 D-3/D-1/3h/1h/15분 간격 리마인드, 시작+30분 미입력 시 `missed`. 링크 있으면 시작 `PRE_START_MIN` 분 전 pipeline 실행 | 모의 검증 완료 |
 | 1 | 수집 | collect.py | URL → `raw/live.mp4` / `raw/vod.mp4`, info.json, vtt, `state/source` | `--print live_status` 먼저 확인 → 이미 끝난 방송이면 라이브 녹화 건너뜀 → 아니면 `--wait-for-video 60-300 --live-from-start`(실험) 녹화 → 다시보기 폴링(30분×`VOD_WAIT_HOURS`×2) → 완전본(vod) 우선. 디스크 `MIN_FREE_GB` 미만 즉시 중단 | 다시보기 경로 실측 통과, **라이브 녹화 미검증** |
 | 2 | 텍스트 추출 | transcribe.py | 영상+자막 → `transcript.json/md` | vtt 파싱(롤링 중복 제거) → 분당 글자수 `SUB_MIN_CHARS_PER_MIN` 미만이면 faster-whisper(CPU int8, `WHISPER_MODEL`) | 자막·whisper 실측 통과 (small 1시간≈14분) |
-| 3 | 장면 추출 | scenes.py | 영상 → `img/HH-MM-SS.jpg`, `scenes.json` | ffmpeg `fps=1/5` 샘플 → dHash 해밍거리 > `SCENE_HASH_THRESHOLD` 시 전환, 전환 직후 안정 프레임 채택. OCR 선택 | 실측 1건(80분→70장), 임계값 튜닝 전. 실패해도 파이프라인 계속 |
+| 3 | 장면 추출 | scenes.py | 영상 → `img/HH-MM-SS.jpg`, `scenes.json` | ffmpeg `fps=1/5` 샘플 → dHash 해밍거리 > `SCENE_HASH_THRESHOLD` 시 전환, 전환 직후 안정 프레임 채택. 다음 샘플도 같은 화면일 때만 채택. OCR 선택 | 임계값 4 로 튜닝(80분 1건: 슬라이드 60/60, 카메라 10장). 실패해도 파이프라인 계속 |
 | 4 | 전달·정리 | deliver.py, pipeline.py, bot.py | 위 산출물 → `VAULT_DIR/YYYY-MM-DD_제목/` | 노트(frontmatter + 빈 요약 + 장면별 전사 발췌) 생성 → 복사 → 이미지 참조 검증 → 완료 알림 + **원본 용량 표시·삭제 확인 요청** → `/delete` 시 삭제, `/keep` 시 보관. 무응답 시 `RAW_REMIND_DAYS` 마다 재요청 | 모의 검증 완료 |
 | 5 | 요약 | PROMPT_summary.md | 노트 폴더 → `## 요약` 섹션 채움 | Claude Code 에서 수동. 주제 단위, 타임스탬프·장면 링크, 수치 금지 규칙 | 수동 |
 
@@ -83,7 +83,7 @@ Get-Content .\logs\run.log -Tail 20 -Wait
 2. ~~수집 전 코드 보완: 종료된 라이브 이중 다운로드, Windows 콘솔 창, 전사 중 절전~~ (2026-10-29 완료, 모의 확인)
 3. 수집 단독 검증 — 다시보기 경로 통과(2026-10-30), 진행 중 라이브 경로는 미검증
 4. 실제 웨비나 1건 전 구간 — 자동 실행 통과, `WHISPER_MODEL=small` 확정(2026-10-30). 옵시디언 표시·`/delete`·요약은 사용자 확인 대기
-5. 장면 임계값 튜닝 (`SCENE_SAMPLE_SEC`, `SCENE_HASH_THRESHOLD`) — 슬라이드 샘플로
+5. ~~장면 임계값 튜닝~~ (2026-10-30, 임계값 12→4 + 안정 화면만 채택. 다른 웨비나로 재확인 권장)
 6. 상시 운영 검증 (재부팅 자동 시작, 리마인드) → 개인 PC 설치 (봇 토큰 별도 발급)
 
 ## 범위 밖 (요청 전엔 건드리지 않음)
